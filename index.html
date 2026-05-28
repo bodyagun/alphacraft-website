@@ -1,0 +1,964 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>OneCraft</title>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700;900&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
+  <style>
+
+    /* ── Reset ── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html {
+    scroll-behavior: smooth;
+    }
+
+    body {
+      font-family: 'Nunito', sans-serif;
+      background: #000000;
+      color: #ffffff;
+      opacity: 0;
+      transition: opacity 0.4s ease;
+    }
+
+    #bg-canvas {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  z-index: -1;
+  filter: blur(1.5px);
+}
+
+
+    /* ══════════════════════════════
+      NAV
+    ══════════════════════════════ */
+
+.dot.offline {
+  background: #6b7280;
+  box-shadow: 0 0 6px #6b7280;
+}
+
+.dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+.dot.online {
+  background: #4ade80;
+  box-shadow: 0 0 6px #4ade80;
+  animation: pulse 2s infinite;
+}
+
+.dot.offline {
+  background: #6b7280;
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.3; }
+}
+
+    nav {
+    position: sticky;
+  top: 0;
+  z-index: 1000;
+
+  /* Blur effect */
+  background-color: #00000063;
+  backdrop-filter: blur(4px);      /* было 6px, уменьши */
+  -webkit-backdrop-filter: blur(2px);
+  border-bottom: 1px solid rgba(0, 0, 0, 0.2);
+    }
+
+    .nav-inner {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 0 1.25rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 60px;
+    }
+
+    .logo {
+      font-family: 'Orbitron', monospace;
+      font-weight: 900;
+      font-size: 1.3rem;
+      text-decoration: none;
+      color: inherit;
+    }
+
+    .ip-chip {
+      font-family: monospace;
+      font-size: 0.85rem;
+      /* TODO: glass pill style */
+    }
+
+    .nav-links {
+      list-style: none;
+      display: flex;
+      gap: 1.5rem;
+    }
+
+    .nav-links a:hover {
+      text-decoration: underline;
+      text-underline-offset: 4px; 
+    }
+
+    .nav-links a {
+      text-decoration: none;
+      color: inherit;
+    }
+
+    @media (max-width: 600px) {
+      .nav-links { display: none; }
+    }
+
+
+    /* ══════════════════════════════
+       SHARED UTILITIES
+    ══════════════════════════════ */
+    .wrapper {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 0 1.25rem;
+    }
+
+    .glass-card {
+      border-radius: 20px;
+      padding: 1.5rem;
+      border: 1px solid rgba(255, 255, 255, 0.565);
+      background-color: #00000030;
+      backdrop-filter: blur(4px);      /* было 6px, уменьши */
+      -webkit-backdrop-filter: blur(2px);
+      transition: 0.2s all ease;
+    }
+
+    .glass-card:hover {
+      box-shadow: 0 8px 24px rgba(19, 219, 135, 0.613);
+      transform: translateY(-2px);  
+      border: 1px solid rgba(19, 219, 135, 0.613);
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      padding: 0.75rem 1.6rem;
+      border-radius: 999px;
+      text-decoration: none;
+      font-family: 'Nunito', sans-serif;
+      font-weight: 700;
+      font-size: 0.9rem;
+      cursor: pointer;
+      background: rgb(63, 100, 74); 
+      backdrop-filter: blur(2px);
+      transition: all 0.2s ease;
+      border: 1px solid rgb(84, 146, 102);   
+    }
+
+    .btn:hover {
+      box-shadow: 0 8px 24px rgba(51, 77, 59, 0.733);
+      transform: translateY(-2px);  
+    }
+
+    .btn-primary {
+      /* TODO: green background */
+    }
+
+    .btn-tg {
+      background: #3064ff;
+      color: #fff;
+      border: 1px solid rgb(84, 119, 146);   
+      /* Telegram blue */
+    }
+
+    .btn-tg:hover {
+      box-shadow: 0 8px 24px #295cf663;
+    }
+
+    .btn-ghost {
+      /* TODO: glass border style */
+    }
+
+    .section-label {
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 3px;
+      margin-bottom: 0.5rem;
+      color: rgb(106, 186, 129);
+      /* TODO: accent color */
+    }
+
+    .section-title {
+      font-family: 'Orbitron', monospace;
+      font-size: clamp(1.4rem, 4vw, 2.2rem);
+      font-weight: 700;
+      margin-bottom: 2rem;
+    }
+
+    section {
+      margin-bottom: 5rem;
+    }
+
+
+    /* ══════════════════════════════
+       HERO
+    ══════════════════════════════ */
+    .hero {
+      min-height: 88vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 4rem 1.25rem;
+      gap: 1.5rem;
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* Hero background: first screenshot, darkened */
+    .hero::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: url('mc1.png') center / cover no-repeat;
+      filter: brightness(0.38) saturate(0.8);
+      z-index: 0;
+    }
+
+    /* Everything inside hero sits above the bg */
+    .hero > * { position: relative; z-index: 1; }
+
+    .hero-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 0.85rem;
+      color: #ffffff;
+      border: 1px solid rgb(76, 76, 76);
+      border-radius: 50px;
+      padding: 4px;
+      padding-left: 14px;
+      padding-right: 16px;
+      background: rgba(0, 0, 0, 0.351); 
+      backdrop-filter: blur(2px);
+    }
+
+    .hero-badge .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      /* TODO: green pulse */
+    }
+
+    #iphero {
+      margin: -15px 0px;
+    }
+
+    h1 {
+      font-family: 'Orbitron', monospace;
+      font-size: clamp(2.8rem, 10vw, 6rem);
+      font-weight: 900;
+      line-height: 0.95;
+      color: #fff;
+      /* TODO: gradient text */
+    }
+
+    .hero-sub {
+      font-size: clamp(0.95rem, 2.5vw, 1.15rem);
+      max-width: 560px;
+      line-height: 1.7;
+      color: #d7d7d7;
+    }
+
+    .hero-btns {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1rem;
+      justify-content: center;
+    }
+
+
+    /* ══════════════════════════════
+       GALLERY
+    ══════════════════════════════ */
+    .gallery {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      grid-template-rows: auto auto;
+      gap: 0.75rem;
+      margin-bottom: 5rem;
+    }
+
+    /* Big image: left column, both rows */
+    .gallery img:nth-child(1) {
+      grid-column: 1;
+      grid-row: 1 / 3;
+      aspect-ratio: 4 / 3;
+    }
+
+    /* Right column: 3 images in a row */
+    .gallery img:nth-child(2),
+    .gallery img:nth-child(3),
+    .gallery img:nth-child(4) {
+      grid-column: 2;
+      aspect-ratio: 16 / 9;
+    }
+
+    .gallery img:nth-child(2) { grid-row: 1; align-self: start; }
+    .gallery img:nth-child(3) { grid-row: 2; align-self: center; }
+    .gallery img:nth-child(4) { grid-row: 3; align-self: end; }
+
+    /* Right side: 3 equal rows */
+    .gallery {
+      grid-template-rows: 1fr 1fr 1fr;
+    }
+    .gallery img:nth-child(1) {
+      grid-row: 1 / 4;
+    }
+
+    .gallery img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      border-radius: 14px;
+      display: block;
+      transition: transform .3s, box-shadow .3s;
+    }
+
+    .gallery img:hover {
+      transform: scale(1.02);
+      box-shadow: 0 8px 28px rgba(255, 255, 255, 0.346);
+    }
+
+    /* Stack to 1 column on mobile */
+    @media (max-width: 600px) {
+      .gallery {
+        grid-template-columns: 1fr;
+        grid-template-rows: auto;
+      }
+      .gallery img:nth-child(1) { grid-row: auto; grid-column: 1; aspect-ratio: 16/9; height: auto; }
+      .gallery img:nth-child(2),
+      .gallery img:nth-child(3),
+      .gallery img:nth-child(4) { grid-column: 1; grid-row: auto; height: auto; }
+    }
+
+
+    /* ══════════════════════════════
+       STATS BAR
+    ══════════════════════════════ */
+    .stats-bar {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 1rem;
+      margin-bottom: 4rem;
+    }
+
+    .stat {
+      text-align: center;
+      transition: 0.2s all ease;
+    }
+
+    .stat:hover {
+    }
+
+    .stat-num {
+      font-family: 'Orbitron', monospace;
+      font-size: 1.6rem;
+      font-weight: 700;
+      /* TODO: green color */
+    }
+
+    .stat-label {
+      font-size: 0.8rem;
+      margin-top: 0.25rem;
+      color: #d7d7d7;
+    }
+
+
+    /* ══════════════════════════════
+       FEATURES
+    ══════════════════════════════ */
+    .features-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 1.25rem;
+    }
+
+    .feature-icon { font-size: 2rem; margin-bottom: 0.75rem; }
+    .feature-title { font-weight: 700; font-size: 1rem; margin-bottom: 0.4rem; color: #e3e2e2; }
+    .feature-desc { font-size: 0.85rem; line-height: 1.6; color: #d7d7d7; }
+
+    /* ══════════════════════════════
+       PRIVILEGES
+    ══════════════════════════════ */
+    .priv-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 1.25rem;
+    }
+
+    .priv-card {
+      border-radius: 20px;
+      padding: 1.5rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+      border: 1px solid #d7d7d799;
+      background-color: #00000030;
+      backdrop-filter: blur(4px);      /* было 6px, уменьши */
+      -webkit-backdrop-filter: blur(2px);
+      transition: 0.2s all ease;
+    }
+
+    .priv-card:hover {
+      transform: translateY(-2px);  
+    }
+
+    .priv-name {
+      font-family: 'Orbitron', monospace;
+      font-weight: 700;
+      font-size: 1.1rem;
+      /* TODO: green */
+    }
+
+    .priv-price span {
+      color: rgba(255, 255, 255, 0.629);
+      font-size: 1.6rem;
+    }
+
+    .priv-price {
+      font-family: 'Orbitron', monospace;
+      font-size: 2rem;
+      font-weight: 900;
+    }
+
+    .priv-features {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 0.4rem;
+      flex: 1;
+    }
+
+    .priv-features li {
+      font-size: 0.82rem;
+      color: #d7d7d7;
+    }
+
+    .priv-btn {
+      display: block;
+      text-align: center;
+      border-radius: 999px;
+      padding: 0.6rem;
+      text-decoration: none;
+      font-weight: 700;
+      font-size: 0.85rem;
+      border: 1px solid rgba(255, 255, 255, 0.592);
+      transition: 0.2s all ease;
+      background-color: rgba(0, 0, 0, 0.47);
+    }
+
+    .priv-btn:hover {
+      background-color: rgba(255, 255, 255, 0.842);
+      color: black;
+    }
+
+    ul {
+  list-style: none;
+}
+
+.priv-features li::before {
+  content: '';
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  margin-right: 8px;
+  position: relative;
+  top: -1px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%236aba81' stroke='%236aba81' opacity='0.738' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z'/%3E%3C/svg%3E");background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%236aba81' stroke='%236aba81' opacity='0.738' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z'/%3E%3C/svg%3E");
+  vertical-align: middle;
+}
+
+    #premium {
+      color: yellow;
+    }
+
+    #premiumplus {
+      color: rgb(112, 255, 255);
+    }
+
+    #premiumplus span {
+      color: rgb(94, 255, 94);
+    }
+
+    #vip {
+      color: rgb(204, 33, 204);
+    }
+
+    #vipplus {
+      color: rgb(204, 33, 204);
+    }
+
+    #vipplus span {
+      color: rgb(94, 255, 94);
+    }
+
+    #mvp {
+      color: cyan;
+    }
+
+    #mvpplusplus {
+      color: goldenrod;
+    }
+
+    #mvpplusplus span {
+      color: rgb(18, 18, 138);
+    }
+
+    #dc1 span {
+      color: rgb(129, 221, 196);
+    }
+
+    #dc3 span {
+      color: #5a81f5;
+    }
+
+    #dc10 span {
+      color: rgb(255, 103, 103);
+    }
+
+
+    /* ══════════════════════════════
+       MAP
+    ══════════════════════════════ */
+    .map-block {
+      display: flex;
+      gap: 2rem;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .map-text { flex: 1; min-width: 220px; }
+    .map-text p { line-height: 1.7; margin-bottom: 1.25rem; color: #d7d7d7; }
+
+    .map-preview {
+      flex: 1;
+      min-width: 260px;
+      aspect-ratio: 16 / 9;
+      border-radius: 16px;
+      overflow: hidden;
+    }
+
+    .map-preview img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+
+    /* ══════════════════════════════
+       FOOTER
+    ══════════════════════════════ */
+    footer {
+      padding: 1.2rem 1.25rem;
+      text-align: center;
+      background-color: #00000063;
+      backdrop-filter: blur(4px);      /* было 6px, уменьши */
+      -webkit-backdrop-filter: blur(2px);
+      border-top: 1px solid rgba(255, 255, 255, 0.125);
+    }
+
+    .footer-inner { 
+      max-width: 1100px; 
+      margin: 0 auto;
+    }
+
+    .footer-links {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 1rem;
+      margin-bottom: 0.8rem;
+    }
+
+    .footer-links a {
+      text-decoration: none;
+      color: inherit;
+      font-size: 0.85rem;
+      font-weight: 600;
+    }
+
+    .footer-links a:hover {
+      text-decoration: underline;
+      text-underline-offset: 4px; 
+    }
+
+    .footer-copy { font-size: 0.75rem; color: #d7d7d7; }
+
+    /*
+    UGC
+    */
+
+    a {
+  color: inherit;        /* removes default blue color */
+  text-decoration: none; /* removes underline */
+}
+
+a:visited {
+  color: inherit;        /* removes purple "visited" color */
+}
+
+a:hover {
+  color: inherit;        /* removes hover color change */
+  text-decoration: none;
+}
+
+a:active {
+  color: inherit;        /* removes red "active/clicked" color */
+}
+
+a:focus {
+  outline: none;         /* removes focus ring (careful — bad for accessibility) */
+}
+
+  </style>
+</head>
+<canvas id="bg-canvas"></canvas>
+
+<script>
+  const canvas = document.getElementById('bg-canvas');
+  const ctx = canvas.getContext('2d');
+
+  window.addEventListener('load', () => {
+  document.body.style.opacity = '1';
+});
+
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+
+  window.addEventListener('resize', () => {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+  });
+
+  const particles = Array.from({ length: 80 }, () => ({
+    x: Math.random() * canvas.width,
+    y: Math.random() * canvas.height,
+    r: Math.random() * 2 + 0.5,
+    dx: (Math.random() - 0.5) * 0.3,
+    dy: (Math.random() - 0.5) * 0.3,
+    opacity: Math.random() * 0.5 + 0.2,
+  }));
+
+  function animate() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    // фон
+    ctx.fillStyle = '#0b0b0b';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    particles.forEach(p => {
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(255, 255, 255, ${p.opacity})`;
+      ctx.fill();
+
+      p.x += p.dx;
+      p.y += p.dy;
+
+      if (p.x < 0 || p.x > canvas.width) p.dx *= -1;
+      if (p.y < 0 || p.y > canvas.height) p.dy *= -1;
+    });
+
+    requestAnimationFrame(animate);
+  }
+
+  animate();
+
+async function fetchServerStatus() {
+  try {
+    const res = await fetch('https://api.mcstatus.io/v2/status/java/mc.alpha-craft.ru:25566');
+    const data = await res.json();
+
+    const dot = document.getElementById('online');
+
+    if (data.online) {
+      dot.classList.remove('offline');
+      dot.classList.add('online');
+      document.getElementById('online-text').innerHTML =
+        `Сервер онлайн · ${data.players.online} / ${data.players.max} игроков`;
+      document.querySelector('.stat:nth-child(3) .stat-num').textContent =
+        `${data.players.online}/${data.players.max}`;
+    } else {
+      dot.classList.remove('online');
+      dot.classList.add('offline');
+      document.getElementById('online-text').innerHTML = 'Сервер оффлайн';
+      document.querySelector('.stat:nth-child(3) .stat-num').textContent = '—/—';
+    }
+  } catch (e) {
+    console.error('Ошибка:', e);
+    const dot = document.getElementById('online');
+    dot.classList.remove('online');
+    dot.classList.add('offline');
+    document.getElementById('online-text').innerHTML = 'Сервер оффлайн';
+    document.querySelector('.stat:nth-child(3) .stat-num').textContent = '—/—';
+  }
+}
+
+fetchServerStatus();
+</script>
+<body>
+
+  <!-- NAV -->
+  <nav>
+    <div class="nav-inner">
+      <a class="logo" href="#">OneCraft</a>
+      <ul class="nav-links">
+        <li><a href="#about">О сервере</a></li>
+        <li><a href="#privileges">Привилегии</a></li>
+        <li><a href="#map">Карта</a></li>
+      </ul>
+    </div>
+  </nav>
+
+  <!-- HERO -->
+  <section class="hero">
+    <div class="hero-badge">
+  <span class="dot offline" id="online"></span>
+  <span id="online-text">Сервер оффлайн</span>
+    </div>
+    <h1>One<br>Craft</h1>
+    <p class="hero-sub" id="iphero">mc.alpha-craft.ru:25566</p>
+    <p class="hero-sub">
+      Minecraft 1.2.5 — классическое выживание с экономикой,
+      мини-играми и активным сообществом.
+    </p>
+    <div class="hero-btns">
+      <a class="btn btn-tg" href="https://t.me/alphacraftreal" target="_blank">
+        Telegram
+      </a>
+      <a class="btn btn-ghost" href="#privileges">Привилегии</a>
+      <a class="btn btn-ghost" href="https://alpha-craft.ru/shop/">Магазин</a>
+    </div>
+  </section>
+
+  <div class="wrapper">
+
+    <!-- GALLERY -->
+    <div class="gallery">
+      <img src="mc1.png" alt="Спавн сервера">
+      <img src="mc2.png" alt="Рыночная улица">
+      <img src="mc3.png" alt="Здание Рейхстага">
+      <img src="mc4.png" alt="Деревня игроков">
+    </div>
+
+    <!-- STATS -->
+    <div class="stats-bar">
+      <div class="glass-card stat">
+        <div class="stat-num">1.2.5</div>
+        <div class="stat-label">Версия</div>
+      </div>
+      <div class="glass-card stat">
+        <div class="stat-num">24/7</div>
+        <div class="stat-label">Время работы</div>
+      </div>
+      <div class="glass-card stat">
+        <div class="stat-num">6/100</div>
+        <div class="stat-label">Онлайн</div>
+      </div>
+      <div class="glass-card stat">
+        <div class="stat-num">15.000+</div>
+        <div class="stat-label">Уникальные игроки</div>
+      </div>
+    </div>
+
+    <!-- ABOUT -->
+    <section id="about">
+      <p class="section-label">О сервере</p>
+      <h2 class="section-title">Назад к истокам</h2>
+      <div class="glass-card">
+        <p style="color:#d7d7d7;line-height:1.8">
+          OneCraft — уникальный сервер на версии 1.2.5. Классическое выживание
+          дополнено экономикой и мини-играми. На спавне есть магазин, PvP-арена и автошахта,
+          а так же P2P площадка /ah.
+        </p>
+      </div>
+    </section>
+
+    <!-- FEATURES -->
+    <section>
+      <p class="section-label">Возможности</p>
+      <h2 class="section-title">Что вас ждёт</h2>
+      <div class="features-grid">
+        <div class="glass-card">
+          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-pickaxe-icon lucide-pickaxe"><path d="m14 13-8.381 8.38a1 1 0 0 1-3.001-3L11 9.999"/><path d="M15.973 4.027A13 13 0 0 0 5.902 2.373c-1.398.342-1.092 2.158.277 2.601a19.9 19.9 0 0 1 5.822 3.024"/><path d="M16.001 11.999a19.9 19.9 0 0 1 3.024 5.824c.444 1.369 2.26 1.676 2.603.278A13 13 0 0 0 20 8.069"/><path d="M18.352 3.352a1.205 1.205 0 0 0-1.704 0l-5.296 5.296a1.205 1.205 0 0 0 0 1.704l2.296 2.296a1.205 1.205 0 0 0 1.704 0l5.296-5.296a1.205 1.205 0 0 0 0-1.704z"/></svg>
+          <div class="feature-title">Классическое выживание</div>
+          <div class="feature-desc">Стандартный режим с плагинами, экономикой и привилегиями.</div>
+        </div>
+        <div class="glass-card">
+          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-circle-star-icon lucide-circle-star"><circle cx="12" cy="12" r="10"/><path d="M11.051 7.616a1 1 0 0 1 1.909.024l.737 1.452a1 1 0 0 0 .737.535l1.634.256a1 1 0 0 1 .588 1.806l-1.172 1.168a1 1 0 0 0-.282.866l.259 1.613a1 1 0 0 1-1.541 1.134l-1.465-.75a1 1 0 0 0-.912 0l-1.465.75a1 1 0 0 1-1.539-1.133l.258-1.613a1 1 0 0 0-.282-.867l-1.156-1.152a1 1 0 0 1 .572-1.822l1.633-.256a1 1 0 0 0 .737-.535z"/></svg>
+          <div class="feature-title">Старая версия 1.2.5</div>
+          <div class="feature-desc">Тот самый ностальгический Minecraft.</div>
+        </div>
+        <div class="glass-card">
+          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-swords-icon lucide-swords"><polyline points="14.5 17.5 3 6 3 3 6 3 17.5 14.5"/><line x1="13" x2="19" y1="19" y2="13"/><line x1="16" x2="20" y1="16" y2="20"/><line x1="19" x2="21" y1="21" y2="19"/><polyline points="14.5 6.5 18 3 21 3 21 6 17.5 9.5"/><line x1="5" x2="9" y1="14" y2="18"/><line x1="7" x2="4" y1="17" y2="20"/><line x1="3" x2="5" y1="19" y2="21"/></svg>
+          <div class="feature-title">SkyWars & BedWars</div>
+          <div class="feature-desc">Ностальгические мини-игры внутри старого сервера.</div>
+        </div>
+        <div class="glass-card">
+          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-map-pin-check-icon lucide-map-pin-check"><path d="M19.43 12.935c.357-.967.57-1.955.57-2.935a8 8 0 0 0-16 0c0 4.993 5.539 10.193 7.399 11.799a1 1 0 0 0 1.202 0 32.197 32.197 0 0 0 .813-.728"/><circle cx="12" cy="10" r="3"/><path d="m16 18 2 2 4-4"/></svg>
+          <div class="feature-title">Спавн</div>
+          <div class="feature-desc">Магазины, PvP-арена и автошахта для удобного старта.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PRIVILEGES -->
+    <section id="privileges">
+      <p class="section-label">Привилегии</p>
+      <h2 class="section-title">Выбери свой уровень</h2>
+      <div class="priv-grid">
+
+        <div class="priv-card">
+          <div class="priv-name" id="premium">Premium</div>
+          <div class="priv-price">25<span>₽</span></div>
+          <ul class="priv-features">
+            <li>/kit premium</li>
+            <li>/ignore, /repair</li>
+            <li>/time, /weather</li>
+          </ul>
+          <a class="priv-btn" href="https://alpha-craft.ru/shop/">Купить</a>
+        </div>
+
+        <div class="priv-card">
+          <div class="priv-name" id="premiumplus">Premium<span>+</span></div>
+          <div class="priv-price">50<span>₽</span></div>
+          <ul class="priv-features">
+            <li>Все преимущества Premium</li>
+            <li>/kit plus</li>
+            <li>/heal, /feed</li>
+            <li>/jump, /dis</li>
+          </ul>
+          <a class="priv-btn" href="https://alpha-craft.ru/shop/">Купить</a>
+        </div>
+
+        <div class="priv-card">
+          <div class="priv-name" id="vip">VIP</div>
+          <div class="priv-price">75<span>₽</span></div>
+          <ul class="priv-features">
+            <li>Все преимущества Premium+</li>
+            <li>/kit vip</li>
+            <li>/setwarp, /back</li>
+            <li>/time</li>
+          </ul>
+          <a class="priv-btn" href="https://alpha-craft.ru/shop/">Купить</a>
+        </div>
+
+        <div class="priv-card">
+          <div class="priv-name" id="vipplus">VIP<span>+</span></div>
+          <div class="priv-price">160<span>₽</span></div>
+          <ul class="priv-features">
+            <li>Все преимущества VIP</li>
+            <li>/god, /fly</li>
+            <li>/clearinvent, /suicide</li>
+          </ul>
+          <a class="priv-btn" href="https://alpha-craft.ru/shop/">Купить</a>
+        </div>
+
+        <div class="priv-card">
+          <div class="priv-name" id="mvp">MVP</div>
+          <div class="priv-price">300<span>₽</span></div>
+          <ul class="priv-features">
+            <li>Все преимущества VIP+</li>
+            <li>/tp, /tptoggle</li>
+            <li>/fakejoin, /fakeleave</li>
+            <li>/vanish</li>
+          </ul>
+          <a class="priv-btn" href="https://alpha-craft.ru/shop/">Купить</a>
+        </div>
+
+        <div class="priv-card">
+          <div class="priv-name" id="mvpplusplus">MVP<span>++</span></div>
+          <div class="priv-price">700<span>₽</span></div>
+          <ul class="priv-features">
+            <li>Все преимущества MVP</li>
+            <li>Максимальный /backpack</li>
+            <li>/lightning, /tppos</li>
+            <li>/d player, /rg setpriority</li>
+            <li>100x /sethome</li>
+          </ul>
+          <a class="priv-btn" href="https://alpha-craft.ru/shop/">Купить</a>
+        </div>
+
+        <div class="priv-card">
+          <div class="priv-name" id="dc1"><span>1</span> Донат Кейс</div>
+          <div class="priv-price">75<span>₽</span></div>
+          <ul class="priv-features">
+            <li>Шанс выбить любую привилегию</li>
+          </ul>
+          <a class="priv-btn" href="https://alpha-craft.ru/shop/">Купить</a>
+        </div>
+
+        <div class="priv-card">
+          <div class="priv-name" id="dc3"><span>3</span> Донат Кейса</div>
+          <div class="priv-price">200<span>₽</span></div>
+          <ul class="priv-features">
+            <li>Шанс выбить любую привилегию</li>
+          </ul>
+          <a class="priv-btn" href="https://alpha-craft.ru/shop/">Купить</a>
+        </div>
+
+        <div class="priv-card">
+          <div class="priv-name" id="dc10"><span>10</span> Донат Кейсов</div>
+          <div class="priv-price">625<span>₽</span></div>
+          <ul class="priv-features">
+            <li>Шанс выбить любую привилегию</li>
+          </ul>
+          <a class="priv-btn" href="https://alpha-craft.ru/shop/">Купить</a>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- MAP -->
+    <section id="map">
+      <p class="section-label">Карта сервера</p>
+      <h2 class="section-title">Исследуй мир</h2>
+      <div class="map-block glass-card">
+        <div class="map-text">
+          <p>На интерактивной карте ты сможешь узнать координаты построек и игроков, а также посмотреть города и сооружения.</p>
+          <a class="btn btn-primary" href="http://mc.alpha-craft.ru:18571/#" target="_blank">Открыть карту →</a>
+        </div>
+        <div class="map-preview">
+          <img src="mc5.png" alt="Превью карты">
+        </div>
+      </div>
+    </section>
+
+  </div>
+
+  <!-- FOOTER -->
+  <footer>
+    <div class="footer-inner">
+      <div class="footer-links">
+        <a href="https://t.me/alphacraftreal" target="_blank">Telegram</a>
+        <a href="https://alpha-craft.ru/shop/">Магазин</a>
+        <a href="http://mc.alpha-craft.ru:18571/#" target="_blank">Карта</a>
+      </div>
+      <p class="footer-copy">© 2026 AlphaCraft · mc.alpha-craft.ru:25566  · 1.2.5</p>
+    </div>
+  </footer>
+
+</body>
+</html>
